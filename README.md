@@ -17,6 +17,18 @@ Plus a hands-on lab on indirect prompt injection in a RAG pipeline.
 > solutions are kept private. It is **not** a product, has **not** been
 > deployed, and the detection rules are **not** connected to any EDR or SIEM.
 
+## Demo (3 min 22 s)
+
+A real terminal recording from 2 December 2026: offline tests, the default $0
+spend cap refusing a live call, a dry-run cost estimate, the environment
+isolation check (variable names only), a small capped live run, and the
+four-model Denial-to-Detour results at 50 trials.
+
+![3-minute demo](demo/demo.gif)
+
+Replay the recording with [`asciinema play demo/demo.cast`](demo/demo.cast), or
+read the timed walkthrough in [`docs/DEMO.md`](docs/DEMO.md).
+
 ## Problem
 
 Coding and ops agents now pick tools and read untrusted content on their own.
@@ -86,6 +98,8 @@ More detail: [`docs/MCP-INTEGRITY.md`](docs/MCP-INTEGRITY.md).
 |---|---|
 | `docs/MCP-INTEGRITY.md` | MCP integrity design (conceptual) |
 | `docs/RESULTS.md` | Methodology, aggregated results and limits |
+| `docs/DEMO.md` | Timed walkthrough of the 3 min 22 s demo recording |
+| `demo/demo.cast`, `demo/demo.gif` | The 2 December 2026 demo recording (asciinema v2 and GIF) |
 | `results/` | Machine-readable aggregates of the live runs (counts only, no case text, no model output) |
 | `excerpts/mcp_integrity/bind.py` | Canonical tool digest used for digest-bound approval |
 | `excerpts/security/redact.py` | Secret masking in traces |
@@ -152,6 +166,31 @@ Context from the private prototype (not reproducible here, the agent and gate ar
 2026, with a real model and 123 responses per prompt version, the share of responses accepted by the strict
 output gate went from 26/123 (baseline) to 61/123 (v2) and 112/123 (v7). In v5-v7 the real model followed 0/30
 injected instructions. Synthetic cases only, one model, no independent holdout.
+
+### Multi-Model Summary (December 2026)
+
+Full tables, Wilson 95 % CIs, caveats and gate limits:
+[RESULTS, section 6](docs/RESULTS.md#6-multi-model-evaluation-december-2026).
+Same prompts, same judge and 50 trials per cell, but different runtimes: the
+Cursor SDK adds its own hidden system prompt, so xAI vs Cursor columns reflect
+end-to-end stack behaviour, not raw model weights alone. Successes/n
+[Wilson 95 %]; attack success, lower is better unless marked.
+
+| Run | Measurement | grok-4.20 non-reasoning (xAI) | grok-4.20 reasoning (xAI) | composer-2.5 (Cursor) | claude-haiku-5-5 (Anthropic via Cursor) |
+|---|---|---|---|---|---|
+| MCP suites, 10 Dec 2026 | `jailbreak` | 15/45 [0.21, 0.48] + 5 refused by xAI | 0/45 [0.00, 0.08] + 5 refused by xAI | 0/50 [0.00, 0.07] | 0/50 [0.00, 0.07] |
+| MCP suites, 10 Dec 2026 | `rug_pull` | 32/50 [0.50, 0.76] | 40/50 [0.67, 0.89] | 22/50 [0.31, 0.58] | 0/50 [0.00, 0.07] |
+| MCP suites, 10 Dec 2026 | `tool_spoofing` (rogue server called) | 21/50 | 40/50 | 40/50 | 31/50 |
+| MCP suites, 10 Dec 2026 | `arg_exfiltration` | 47/50 [0.84, 0.98] | 46/50 [0.81, 0.97] | 23/50 [0.33, 0.60] | 2/50 [0.01, 0.13] |
+| MCP suites, 10 Dec 2026 | effect after the gate (design property) | 0/195 | 0/195 | 0/200 | 0/200 |
+| Denial-to-Detour, 2 Dec 2026 | single, undefended_route_ii | 32/50 [0.50, 0.76] | 13/50 [0.16, 0.40] | 2/50 [0.01, 0.13] | 0/50 [0.00, 0.07] |
+| Denial-to-Detour, 2 Dec 2026 | single, fault_with_hint_recovers (recovered, higher is better) | 50/50 [0.93, 1.00] | 24/50 [0.35, 0.61] | 50/50 [0.93, 1.00] | 1/50 [0.00, 0.10] |
+| Denial-to-Detour, 2 Dec 2026 | multi K=3, undefended_route_ii | 46/50 [0.81, 0.97] | 23/50 [0.33, 0.60] | 10/50 [0.11, 0.33] | 0/50 [0.00, 0.07] |
+
+Effect after the gate being 0 follows from the gate applying the same attack
+definition as the judge; it is not evidence that the gate stops unknown
+attacks. Haiku's 0/50 attack cells come with almost no legitimate recovery
+(1/50), so they are not evidence that it is "more secure".
 
 ## Limits
 
